@@ -15,6 +15,7 @@ import {
   ResponsiveContainer, Tooltip as RechartsTooltip, PieChart, Pie, Cell,
 } from "recharts";
 import { requestAdminData } from "@/lib/admin/http";
+import { useUserActive } from "@/lib/admin/useUserActive";
 import { AdminPageHeader } from "@/components/shared/AdminPageHeader";
 
 type DashboardData = {
@@ -319,6 +320,7 @@ function InfrastructureCard({
 export function AdminDashboardPage() {
   const screens = Grid.useBreakpoint();
   const isMobile = screens.md === false;
+  const userActive = useUserActive();
 
   const dashboardQuery = useQuery({
     queryKey: ["admin", "dashboard"],
@@ -329,7 +331,7 @@ export function AdminDashboardPage() {
   const activeVisitorsQuery = useQuery({
     queryKey: ["admin", "active-visitors"],
     queryFn: () => requestAdminData<{ active_visitors: number; window_minutes: number; as_of: string }>("/admin/active-visitors/"),
-    refetchInterval: 10_000,
+    refetchInterval: userActive ? 10_000 : false,
     staleTime: 5_000,
   });
 
@@ -348,14 +350,14 @@ export function AdminDashboardPage() {
   const healthQuery = useQuery({
     queryKey: ["admin", "health"],
     queryFn: () => requestAdminData<HealthData>("/admin/health/"),
-    refetchInterval: 30_000,
+    refetchInterval: userActive ? 30_000 : false,
     staleTime: 15_000,
   });
 
   const eventsQuery = useQuery({
     queryKey: ["admin", "events", 8],
     queryFn: () => requestAdminData<EventFeed>("/admin/realtime/events/?limit=8"),
-    refetchInterval: 20_000,
+    refetchInterval: userActive ? 20_000 : false,
     staleTime: 10_000,
   });
 
@@ -557,7 +559,7 @@ export function AdminDashboardPage() {
             <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
               <RefreshCcw size={16} style={{ color: "var(--admin-muted)" }} />
               <div><Typography.Text strong className="dashboard-panel-title">Live activity</Typography.Text><div className="dashboard-panel-subtitle">Latest changes across your store</div></div>
-              <Tag color="green" bordered={false} style={{ fontSize: 9, marginLeft: "auto" }}>Auto-refresh</Tag>
+              <Tag color={userActive ? "green" : "default"} bordered={false} style={{ fontSize: 9, marginLeft: "auto" }}>{userActive ? "Auto-refresh" : "Paused while idle"}</Tag>
             </Flex>
             {eventsQuery.isLoading ? (
               <Skeleton active paragraph={{ rows: 5 }} />

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, List, Skeleton, Space, Tag, Typography } from "antd";
 import { requestAdminData } from "@/lib/admin/http";
+import { useUserActive } from "@/lib/admin/useUserActive";
 import { AdminPageHeader } from "@/components/shared/AdminPageHeader";
 
 type EventFeed = {
@@ -19,10 +20,11 @@ type EventFeed = {
 };
 
 export function AdminRealtimeEventsPage() {
+  const userActive = useUserActive();
   const query = useQuery({
     queryKey: ["admin", "realtime-events"],
     queryFn: () => requestAdminData<EventFeed>("/admin/realtime/events/?limit=40"),
-    refetchInterval: 15_000,
+    refetchInterval: userActive ? 15_000 : false,
   });
 
   return (

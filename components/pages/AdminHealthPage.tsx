@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Card, Col, Descriptions, Flex, Row, Skeleton, Tag, Typography } from "antd";
 import { requestAdminData } from "@/lib/admin/http";
+import { useUserActive } from "@/lib/admin/useUserActive";
 import { AdminPageHeader } from "@/components/shared/AdminPageHeader";
 
 type HealthDetails = {
@@ -41,10 +42,11 @@ function SectionCard({
 }
 
 export function AdminHealthPage({ detailed = false }: { detailed?: boolean }) {
+  const userActive = useUserActive();
   const query = useQuery({
     queryKey: ["admin", detailed ? "health-details" : "health"],
     queryFn: () => requestAdminData<HealthDetails>(detailed ? "/admin/health/details/" : "/admin/health/"),
-    refetchInterval: 30_000,
+    refetchInterval: userActive ? 30_000 : false,
   });
 
   if (query.isLoading) {
