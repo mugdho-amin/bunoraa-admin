@@ -10,6 +10,7 @@ import type { BaseRecord } from "@refinedev/core";
 import type { ColumnsType, TablePaginationConfig } from "antd/es/table";
 import type { SorterResult } from "antd/es/table/interface";
 import { requestAdminData } from "@/lib/admin/http";
+import { notifyImportResult, type CsvImportResult } from "@/lib/admin/importResult";
 import { AdminPageHeader } from "@/components/shared/AdminPageHeader";
 
 type ProductRecord = BaseRecord & {
@@ -133,28 +134,11 @@ export function AdminProductListPage() {
       setIsImporting(true);
       try {
         const content = await file.text();
-        const result = await requestAdminData<{
-          created: number;
-          updated: number;
-          skipped: number;
-          error: number;
-          errors?: Array<{ row: number; error: string }>;
-        }>("/admin/catalog/products/import/", {
+        const result = await requestAdminData<CsvImportResult>("/admin/catalog/products/import/", {
           method: "POST",
           body: { content },
         });
-        if (result.error > 0 || (result.errors && result.errors.length > 0)) {
-          const first = result.errors?.[0];
-          notification.warning({
-            message: `Import completed with ${result.error} row error(s)`,
-            description: first ? `Row ${first.row}: ${first.error}` : undefined,
-          });
-        } else {
-          notification.success({
-            message: `Imported ${result.created + result.updated} products`,
-            description: `${result.created} created · ${result.updated} updated · ${result.skipped} skipped`,
-          });
-        }
+        notifyImportResult(notification, "products", result);
         void refetch();
       } catch (err: unknown) {
         notification.error({

@@ -14,6 +14,7 @@ import { CategoryTreeSelect, type CategoryNode } from "@/components/forms/Catego
 import { useAutoSave } from "@/lib/admin/useAutoSave";
 import { AdminPageHeader } from "@/components/shared/AdminPageHeader";
 import { requestAdminData } from "@/lib/admin/http";
+import { notifyImportResult, type CsvImportResult } from "@/lib/admin/importResult";
 
 type CategoryRecord = BaseRecord & {
   id: string;
@@ -161,16 +162,11 @@ function CategoryListView() {
   const handleImport = async (file: File) => {
     setIsImporting(true);
     try {
-      const result = await requestAdminData<{ created: number; updated: number; skipped: number; error: number; errors?: Array<{ row: number; error: string }> }>(
+      const result = await requestAdminData<CsvImportResult>(
         "/admin/catalog/categories/import/",
         { method: "POST", body: { content: (await file.text()).replace(/^\uFEFF/, "") } },
       );
-      if (result.error || result.errors?.length) {
-        const first = result.errors?.[0];
-        notification.warning({ message: `Import completed with ${result.error} row error(s)`, description: first ? `Row ${first.row}: ${first.error}` : undefined });
-      } else {
-        message.success(`Imported ${result.created + result.updated} categories`);
-      }
+      notifyImportResult(notification, "categories", result);
       void refetch();
     } catch (error) {
       message.error(error instanceof Error ? error.message : "Failed to import categories");
